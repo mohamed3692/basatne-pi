@@ -1,0 +1,990 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>بسّطني — Basatne</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+    <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+    <style>
+      :root{
+        --bg:#EDF4F0;
+        --bg2:#E2EFE8;
+        --surface:#FFFFFF;
+        --surface2:#F4FAF7;
+        --ink:#123129;
+        --muted:#577066;
+        --line:#CFE0D7;
+        --brand:#0C7A5C;
+        --brand-dark:#085C45;
+        --brand-soft:#DDF0E7;
+        --accent:#F0A22E;
+        --accent-soft:#FDEFD3;
+        --good:#177245;
+        --good-soft:#DDF3E4;
+        --bad:#B3372A;
+        --bad-soft:#FBE7E3;
+        --warn-bg:#FFF4D6;
+        --warn-ink:#7A5410;
+        --warn-line:#EDCE7E;
+        --shadow:0 10px 28px rgba(10,60,45,.10);
+        --radius:20px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0B1A15;
+          --bg2:#0E2019;
+          --surface:#152820;
+          --surface2:#1A2F26;
+          --ink:#EAF5EF;
+          --muted:#A3BFB2;
+          --line:#2A4638;
+          --brand:#2FBF92;
+          --brand-dark:#7FE3C3;
+          --brand-soft:#173C2E;
+          --accent:#F5B544;
+          --accent-soft:#3A2E12;
+          --good:#4ADE80;
+          --good-soft:#173C28;
+          --bad:#FF9A8A;
+          --bad-soft:#42221C;
+          --warn-bg:#3A2E12;
+          --warn-ink:#FFD97A;
+          --warn-line:#6B5518;
+          --shadow:0 10px 28px rgba(0,0,0,.45);
+        }
+      }
+      *{box-sizing:border-box;}
+      html{scroll-behavior:smooth;}
+      body{
+        margin:0;
+        font-family:"Cairo", system-ui, "Segoe UI", Tahoma, sans-serif;
+        background:linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+        background-attachment:fixed;
+        color:var(--ink);
+        font-size:18px;
+        line-height:1.75;
+        padding-bottom:calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      button, [role="button"], select, summary, input:not([type="checkbox"],[type="radio"]){min-height:2rem;}
+      button{font-family:inherit; cursor:pointer;}
+      .wrap{max-width:760px; margin:0 auto; padding:0 16px;}
+
+      /* ---------- Header ---------- */
+      header.topbar{
+        position:sticky; top:0; z-index:40;
+        background:color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter:blur(10px);
+        border-bottom:1px solid var(--line);
+      }
+      .topbar-in{display:flex; align-items:center; gap:12px; padding:12px 0;}
+      .logo-badge{
+        width:52px; height:52px; border-radius:16px; flex:none;
+        background:var(--brand); color:#fff;
+        display:flex; align-items:center; justify-content:center;
+        box-shadow:var(--shadow);
+      }
+      .logo-badge svg{width:30px; height:30px;}
+      .brand-name{font-size:26px; font-weight:900; line-height:1.15;}
+      .brand-sub{font-size:14px; color:var(--muted); font-weight:600; line-height:1.3;}
+      .user-chip{
+        margin-inline-start:auto; flex:none;
+        display:flex; align-items:center; gap:8px;
+        background:var(--surface); border:1.5px solid var(--line);
+        border-radius:999px; padding:8px 14px;
+        font-size:15px; font-weight:800; max-width:46vw;
+      }
+      .user-chip .dot{width:10px; height:10px; border-radius:50%; background:var(--accent); flex:none;}
+      .user-chip.pi .dot{background:var(--good);}
+      .user-chip span{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+
+      /* ---------- Stats ---------- */
+      .stats{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin:18px 0 6px;}
+      .stat{
+        background:var(--surface); border:1.5px solid var(--line); border-radius:var(--radius);
+        padding:12px 8px; text-align:center; box-shadow:var(--shadow);
+      }
+      .stat .num{font-size:28px; font-weight:900; line-height:1.1; color:var(--brand-dark);}
+      .stat .lbl{font-size:14px; font-weight:700; color:var(--muted);}
+      .stat .ico{display:flex; justify-content:center; margin-bottom:2px; color:var(--accent);}
+      .stat .ico svg{width:22px; height:22px;}
+
+      /* ---------- Safety banner ---------- */
+      .safety{
+        display:flex; gap:12px; align-items:flex-start;
+        background:var(--warn-bg); border:1.5px solid var(--warn-line); color:var(--warn-ink);
+        border-radius:var(--radius); padding:14px 16px; margin:14px 0;
+        font-size:16.5px; font-weight:700; line-height:1.7;
+      }
+      .safety svg{width:26px; height:26px; flex:none; margin-top:4px;}
+
+      /* ---------- Cards & sections ---------- */
+      .view{display:none;}
+      .view.active{display:block; animation:fadein .25s ease;}
+      @keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+      @media (prefers-reduced-motion: reduce){ .view.active{animation:none;} html{scroll-behavior:auto;} }
+      .card{
+        background:var(--surface); border:1.5px solid var(--line); border-radius:26px;
+        padding:22px 20px; box-shadow:var(--shadow); margin:16px 0;
+      }
+      .today-tag{
+        display:inline-flex; align-items:center; gap:8px;
+        background:var(--accent-soft); color:var(--warn-ink);
+        border-radius:999px; padding:5px 14px; font-size:15px; font-weight:800;
+      }
+      @media (prefers-color-scheme: dark){ .today-tag{color:var(--accent);} }
+      .cat-tag{
+        display:inline-block; background:var(--brand-soft); color:var(--brand-dark);
+        border-radius:999px; padding:3px 12px; font-size:14px; font-weight:800;
+      }
+      h1.lesson-title{font-size:29px; font-weight:900; line-height:1.4; margin:12px 0 6px;}
+      h2.sec-title{font-size:23px; font-weight:900; margin:26px 0 4px;}
+      .sec-sub{color:var(--muted); font-weight:600; font-size:16px; margin:0 0 8px;}
+      .explain p{margin:0 0 12px; font-size:18.5px;}
+      .example{
+        background:var(--surface2); border:1.5px dashed var(--brand);
+        border-radius:18px; padding:14px 16px; margin:16px 0 4px;
+      }
+      .example .ex-head{display:flex; align-items:center; gap:8px; font-weight:900; color:var(--brand-dark); font-size:17px;}
+      .example .ex-head svg{width:22px; height:22px;}
+      .example p{margin:6px 0 0; font-size:17.5px;}
+
+      /* ---------- Buttons ---------- */
+      .btn{
+        display:flex; align-items:center; justify-content:center; gap:10px;
+        width:100%; min-height:58px; border:none; border-radius:18px;
+        font-size:20px; font-weight:900; padding:12px 20px;
+        transition:transform .08s ease, background .15s ease;
+      }
+      .btn:active{transform:scale(.98);}
+      .btn-primary{background:var(--brand); color:#fff;}
+      .btn-primary:hover{background:var(--brand-dark);}
+      @media (prefers-color-scheme: dark){ .btn-primary{color:#06231A;} .btn-primary:hover{background:var(--brand);} }
+      .btn-ghost{background:var(--surface); color:var(--brand-dark); border:2px solid var(--brand);}
+      .btn-soft{background:var(--brand-soft); color:var(--brand-dark);}
+      .btn svg{width:24px; height:24px; flex:none;}
+      .btn-row{display:flex; flex-direction:column; gap:10px; margin-top:16px;}
+
+      /* ---------- Library ---------- */
+      .lesson-item{
+        display:flex; align-items:center; gap:14px; width:100%; text-align:right;
+        background:var(--surface); border:1.5px solid var(--line); border-radius:20px;
+        padding:16px; margin:10px 0; box-shadow:var(--shadow); color:var(--ink);
+      }
+      .lesson-item:active{transform:scale(.99);}
+      .lesson-ico{
+        width:54px; height:54px; border-radius:16px; flex:none;
+        background:var(--brand-soft); color:var(--brand-dark);
+        display:flex; align-items:center; justify-content:center;
+      }
+      .lesson-ico svg{width:28px; height:28px;}
+      .lesson-item .t{font-size:19px; font-weight:900; line-height:1.45;}
+      .lesson-item .s{font-size:14.5px; color:var(--muted); font-weight:600; line-height:1.5;}
+      .done-badge{
+        flex:none; display:none; align-items:center; gap:5px;
+        background:var(--good-soft); color:var(--good);
+        font-size:14px; font-weight:900; border-radius:999px; padding:4px 12px;
+      }
+      .lesson-item.is-done .done-badge{display:inline-flex;}
+      .done-badge svg{width:16px; height:16px;}
+      .chev{flex:none; color:var(--muted); display:flex;}
+      .chev svg{width:22px; height:22px;}
+
+      /* ---------- Badges ---------- */
+      .badges-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:10px;}
+      .badge-card{
+        background:var(--surface); border:1.5px solid var(--line); border-radius:18px;
+        padding:14px 12px; text-align:center;
+      }
+      .badge-card .b-ico{
+        width:52px; height:52px; margin:0 auto 6px; border-radius:50%;
+        background:var(--surface2); color:var(--muted);
+        display:flex; align-items:center; justify-content:center;
+      }
+      .badge-card .b-ico svg{width:28px; height:28px;}
+      .badge-card.unlocked .b-ico{background:var(--accent-soft); color:var(--accent);}
+      .badge-card .b-name{font-weight:900; font-size:16.5px; line-height:1.4;}
+      .badge-card .b-desc{font-size:13.5px; color:var(--muted); font-weight:600; line-height:1.5;}
+      .badge-card:not(.unlocked){opacity:.62;}
+
+      /* ---------- Quiz ---------- */
+      .progress-track{height:12px; background:var(--surface2); border:1px solid var(--line); border-radius:999px; overflow:hidden; margin:10px 0 4px;}
+      .progress-fill{height:100%; background:var(--brand); border-radius:999px; transition:width .3s ease; width:0%;}
+      .q-count{font-size:15px; font-weight:800; color:var(--muted);}
+      .q-text{font-size:22px; font-weight:900; line-height:1.55; margin:10px 0 16px;}
+      .opt{
+        display:flex; align-items:center; gap:12px; width:100%; text-align:right;
+        background:var(--surface2); border:2px solid var(--line); border-radius:16px;
+        padding:15px 16px; margin:10px 0; font-size:19px; font-weight:800; color:var(--ink);
+        min-height:60px;
+      }
+      .opt .letter{
+        width:36px; height:36px; border-radius:50%; flex:none;
+        background:var(--surface); border:2px solid var(--line);
+        display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:900;
+      }
+      .opt.correct{background:var(--good-soft); border-color:var(--good);}
+      .opt.correct .letter{background:var(--good); border-color:var(--good); color:#fff;}
+      .opt.wrong{background:var(--bad-soft); border-color:var(--bad);}
+      .opt.wrong .letter{background:var(--bad); border-color:var(--bad); color:#fff;}
+      .opt:disabled{cursor:default; opacity:1;}
+      .feedback{display:none; border-radius:16px; padding:14px 16px; margin-top:14px; font-size:17.5px; font-weight:700; line-height:1.7;}
+      .feedback.show{display:block;}
+      .feedback.ok{background:var(--good-soft); color:var(--good);}
+      .feedback.no{background:var(--bad-soft); color:var(--bad);}
+      .feedback .fb-head{font-weight:900; font-size:19px; display:block; margin-bottom:2px;}
+
+      /* ---------- Result ---------- */
+      .result-hero{text-align:center; padding:10px 0 4px;}
+      .result-hero .medal{
+        width:96px; height:96px; margin:0 auto 10px; border-radius:50%;
+        background:var(--accent-soft); color:var(--accent);
+        display:flex; align-items:center; justify-content:center;
+      }
+      .result-hero .medal svg{width:54px; height:54px;}
+      .result-hero .score-big{font-size:40px; font-weight:900; line-height:1.2;}
+      .new-badge{
+        display:none; background:var(--accent-soft); border:1.5px dashed var(--accent);
+        border-radius:16px; padding:12px 16px; margin-top:14px; font-weight:900; font-size:18px;
+      }
+      .new-badge.show{display:block;}
+
+      /* ---------- Bottom nav ---------- */
+      nav.bottomnav{
+        position:fixed; bottom:0; right:0; left:0; z-index:50;
+        background:var(--surface); border-top:1.5px solid var(--line);
+        padding-bottom:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .bottomnav-in{max-width:760px; margin:0 auto; display:grid; grid-template-columns:repeat(4,1fr);}
+      .nav-btn{
+        background:none; border:none; color:var(--muted);
+        display:flex; flex-direction:column; align-items:center; gap:2px;
+        padding:10px 4px 8px; font-size:14.5px; font-weight:800; min-height:60px;
+      }
+      .nav-btn svg{width:25px; height:25px;}
+      .nav-btn.active{color:var(--brand-dark);}
+      .nav-btn.active svg{color:var(--brand);}
+
+      .toast{
+        position:fixed; bottom:110px; right:50%; transform:translateX(50%) translateY(20px);
+        background:var(--ink); color:var(--bg); padding:12px 22px; border-radius:999px;
+        font-weight:800; font-size:16.5px; opacity:0; pointer-events:none; transition:all .25s ease; z-index:99;
+        max-width:92vw; text-align:center;
+      }
+      .toast.show{opacity:1; transform:translateX(50%) translateY(0);}
+      .about p{font-size:18px; margin:0 0 12px;}
+      .about ul{margin:0; padding-inline-start:22px; font-size:17.5px;}
+      .about li{margin-bottom:8px;}
+      .back-link{
+        display:inline-flex; align-items:center; gap:8px; background:none; border:none;
+        color:var(--brand-dark); font-size:18px; font-weight:900; padding:10px 4px; min-height:48px;
+      }
+      .back-link svg{width:22px; height:22px;}
+      footer.note{text-align:center; color:var(--muted); font-size:14.5px; font-weight:600; margin:26px 0 6px; line-height:1.7;}
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar-in">
+        <div class="logo-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5a5 5 0 0 0-5 5c0 2 .9 3.3 1.8 4.4.7.9 1.2 1.6 1.2 2.6h5c0-1 .5-1.7 1.2-2.6.9-1.1 1.8-2.4 1.8-4.4a5 5 0 0 0-5-5z"/><path d="M8.5 19h4"/><path d="M9.5 21.5h2"/></svg>
+        </div>
+        <div>
+          <div class="brand-name">بسّطني</div>
+          <div class="brand-sub">نتعلّم التكنولوجيا بكلام بسيط</div>
+        </div>
+        <div class="user-chip" id="userChip"><span class="dot"></span><span id="userName">أهلاً بيك يا زائر</span></div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- ======= HOME ======= -->
+      <section class="view active" id="view-home">
+        <div class="stats">
+          <div class="stat">
+            <div class="ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.6 5.9 6.4.6-4.8 4.3 1.4 6.3L12 15.9 6.4 19.1l1.4-6.3L3 8.5l6.4-.6z"/></svg></div>
+            <div class="num" id="statPoints">0</div>
+            <div class="lbl">نقطة</div>
+          </div>
+          <div class="stat">
+            <div class="ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1 3-1.5 4.5-2.5 6C8.3 9.8 8 11 8 12.5A4.5 4.5 0 0 0 12.5 17 4.7 4.7 0 0 0 17 12.3c0-1.8-.8-3.2-1.7-4.5-.5 1-1.2 1.7-2.1 2.1.3-2.4-.1-5.4-1.2-7.9zM12 21.5A6.8 6.8 0 0 1 5.2 14C5.2 8.5 10 6.5 10.7 2c2.8 2.6 3.4 5.7 3 8 .7-.5 1.3-1.3 1.7-2.4 1.7 1.9 2.9 4.2 2.9 6.6A6.9 6.9 0 0 1 12 21.5z"/></svg></div>
+            <div class="num" id="statStreak">0</div>
+            <div class="lbl">يوم ورا بعض</div>
+          </div>
+          <div class="stat">
+            <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <div class="num" id="statDone">0</div>
+            <div class="lbl">درس خلّصته</div>
+          </div>
+        </div>
+
+        <div class="safety" role="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 17H3z"/><path d="M12 10v4"/><circle cx="12" cy="17" r="0.5" fill="currentColor"/></svg>
+          <div>خد بالك: إحنا <b>عمرنا ما هنطلب منك</b> عبارة الاسترداد، ولا المفتاح الخاص، ولا كلمة السر. أي حد يطلبهم منك — حتى لو قال إنه من الدعم — ده نصّاب على طول.</div>
+        </div>
+
+        <div class="card" id="todayCard">
+          <span class="today-tag">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+            درس النهاردة
+          </span>
+          <div style="margin-top:12px;"><span class="cat-tag" id="todayCat"></span></div>
+          <h1 class="lesson-title" id="todayTitle"></h1>
+          <div class="explain" id="todayExplain"></div>
+          <div class="example">
+            <div class="ex-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5C6 6 10 4 12 4s6 2 9 6.5c-3 4.5-7 6.5-9 6.5s-6-2-9-6.5z"/><circle cx="12" cy="10.2" r="2.6"/></svg>
+              مثال من حياتنا
+            </div>
+            <p id="todayExample"></p>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="todayOpenBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+              اقرا الدرس كله
+            </button>
+            <button class="btn btn-ghost" id="todayQuizBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.2V13"/><circle cx="12" cy="16.8" r="0.6" fill="currentColor"/></svg>
+              ابدأ الكويز (٣ أسئلة)
+            </button>
+          </div>
+        </div>
+
+        <h2 class="sec-title">شاراتي</h2>
+        <p class="sec-sub">كل ما تخلّص دروس وتجمع نقاط، هتفتح شارات جديدة.</p>
+        <div class="badges-grid" id="badgesGrid"></div>
+
+        <footer class="note">بسّطني تطبيق تعليمي بس — بيشرح المفاهيم ببساطة، ومش بيقدّم نصايح استثمار ولا وعود بأي مكسب.</footer>
+      </section>
+
+      <!-- ======= LIBRARY ======= -->
+      <section class="view" id="view-library">
+        <h2 class="sec-title">مكتبة الدروس</h2>
+        <p class="sec-sub">اختار أي درس، اقراه على مهلك، وبعدين جرّب نفسك في كويز صغير من ٣ أسئلة.</p>
+        <div id="libraryList"></div>
+      </section>
+
+      <!-- ======= LESSON ======= -->
+      <section class="view" id="view-lesson">
+        <button class="back-link" data-nav="library">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          رجوع للمكتبة
+        </button>
+        <div class="card">
+          <span class="cat-tag" id="lessonCat"></span>
+          <h1 class="lesson-title" id="lessonTitle"></h1>
+          <div class="explain" id="lessonExplain"></div>
+          <div class="example">
+            <div class="ex-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5C6 6 10 4 12 4s6 2 9 6.5c-3 4.5-7 6.5-9 6.5s-6-2-9-6.5z"/><circle cx="12" cy="10.2" r="2.6"/></svg>
+              مثال من حياتنا
+            </div>
+            <p id="lessonExample"></p>
+          </div>
+          <div class="safety" id="lessonTip" style="display:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 17H3z"/><path d="M12 10v4"/><circle cx="12" cy="17" r="0.5" fill="currentColor"/></svg>
+            <div id="lessonTipText"></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="lessonQuizBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.2V13"/><circle cx="12" cy="16.8" r="0.6" fill="currentColor"/></svg>
+              ابدأ كويز الدرس
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= QUIZ ======= -->
+      <section class="view" id="view-quiz">
+        <button class="back-link" id="quizBackBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+          خروج من الكويز
+        </button>
+        <div class="card">
+          <span class="cat-tag" id="quizLessonTitle"></span>
+          <div class="progress-track"><div class="progress-fill" id="quizProgress"></div></div>
+          <div class="q-count" id="quizCount"></div>
+          <div class="q-text" id="quizQuestion"></div>
+          <div id="quizOptions"></div>
+          <div class="feedback" id="quizFeedback"></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="quizNextBtn" style="display:none;">السؤال اللي بعده</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= RESULT ======= -->
+      <section class="view" id="view-result">
+        <div class="card">
+          <div class="result-hero">
+            <div class="medal">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5"/><path d="M8.8 13.2L7 21l5-2.6L17 21l-1.8-7.8"/><path d="M12 6.2l.9 1.9 2.1.3-1.5 1.5.35 2.1L12 11l-1.85 1-.35-2.1-1.5-1.5 2.1-.3z" fill="currentColor" stroke="none"/></svg>
+            </div>
+            <div style="font-weight:900; font-size:22px;" id="resultHeadline">برافو عليك!</div>
+            <div class="score-big"><span id="resultCorrect">0</span> من ٣</div>
+            <div style="color:var(--muted); font-weight:700;" id="resultLessonName"></div>
+          </div>
+          <div class="stats" style="margin-top:14px;">
+            <div class="stat"><div class="num" id="resultEarned">0</div><div class="lbl">نقطة من الدرس ده</div></div>
+            <div class="stat"><div class="num" id="resultTotal">0</div><div class="lbl">مجموع نقاطك</div></div>
+            <div class="stat"><div class="num" id="resultStreak">0</div><div class="lbl">يوم ورا بعض</div></div>
+          </div>
+          <div class="new-badge" id="resultBadge"></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="shareBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></svg>
+              شارك نتيجتك
+            </button>
+            <button class="btn btn-soft" id="resultRetryBtn">العب الكويز تاني</button>
+            <button class="btn btn-ghost" data-nav="library">شوف دروس تانية</button>
+            <button class="btn btn-ghost" data-nav="home">الرجوع للرئيسية</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= ABOUT ======= -->
+      <section class="view" id="view-about">
+        <div class="card about">
+          <h1 class="lesson-title" style="margin-top:0;">إيه هو «بسّطني»؟</h1>
+          <p>«بسّطني» مكان صغير وودود، بيشرح لك التكنولوجيا بكلام بسيط وبالمصري، من غير مصطلحات معقدة ومن غير لف ودوران.</p>
+          <p>كل يوم فيه درس جديد: فكرة واحدة بس، مشروحة بمثال من حياتنا اليومية، وبعدها كويز صغير من ٣ أسئلة عشان تثبّت المعلومة وتجمع نقاط وشارات.</p>
+          <h2 class="sec-title">هتتعلم إيه هنا؟</h2>
+          <ul>
+            <li>أساسيات الإنترنت والمتصفح والروابط.</li>
+            <li>إزاي تحمي نفسك: كلمات سر قوية، تحقق بخطوتين، وتبعد عن رسائل النصب.</li>
+            <li>يعني إيه محفظة رقمية، وإيه الفرق بين كلمة السر وعبارة الاسترداد.</li>
+            <li>يعني إيه رمز QR وأذونات التطبيقات وتحديثاتها.</li>
+          </ul>
+          <h2 class="sec-title">قواعد الأمان الذهبية</h2>
+          <ul>
+            <li><b>عبارة الاسترداد والمفتاح الخاص وكلمة السر: سرّك إنت بس.</b> متشاركهمش مع أي حد، أبدًا، وتحت أي ظرف.</li>
+            <li>إحنا في «بسّطني» <b>عمرنا ما هنطلبهم منك</b>، ولا هنطلب فلوس، ولا هنبعتلك روابط برّه التطبيق.</li>
+            <li>أي رسالة تقولك «اكسب بسرعة» أو «ابعت عبارة الاسترداد عشان نفعّل حسابك» دي رسالة نصب — امسحها ومتردّش عليها.</li>
+            <li>قبل ما تدوس على أي رابط، بص على عنوانه كويس وتأكد إنه الموقع الصح.</li>
+          </ul>
+          <h2 class="sec-title">تنبيه مهم</h2>
+          <p>«بسّطني» تطبيق <b>تعليمي فقط</b>: هدفه يبسّط المفاهيم ويفهّمك الدنيا ماشية إزاي. مش بيقدّم نصايح استثمار، ومش بيوعد بأي مكسب أو دخل. أي قرار مالي هو قرارك إنت، ولازم تدوّر وتسأل كويس قبل ما تاخده.</p>
+          <p>تقدر تستخدم التطبيق كله كزائر من غير ما تسجّل دخول، ولو فتحته من متصفح Pi هنرحّب بيك باسم المستخدم بتاعك.</p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottomnav" aria-label="التنقل الرئيسي">
+      <div class="bottomnav-in">
+        <button class="nav-btn active" data-nav="home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg>
+          الرئيسية
+        </button>
+        <button class="nav-btn" data-nav="library">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+          الدروس
+        </button>
+        <button class="nav-btn" data-nav="badges">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5"/><path d="M8.8 13.2L7 21l5-2.6L17 21l-1.8-7.8"/></svg>
+          شاراتي
+        </button>
+        <button class="nav-btn" data-nav="about">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r="0.6" fill="currentColor"/></svg>
+          عن التطبيق
+        </button>
+      </div>
+    </nav>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+    "use strict";
+    /* ================= Icons ================= */
+    var ICONS = {
+      globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.6 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.6-3.8-9S9.5 5.5 12 3z"/></svg>',
+      compass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',
+      wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9a15 15 0 0 1 19 0M5.5 12.5a10.5 10.5 0 0 1 13 0M8.6 16a6 6 0 0 1 6.8 0"/><circle cx="12" cy="19.2" r="0.8" fill="currentColor"/></svg>',
+      cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 18.5a4.5 4.5 0 0 0 .4-8.98A6 6 0 0 0 6.2 11 4 4 0 0 0 6.5 18.5z"/></svg>',
+      lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2"/></svg>',
+      shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 2.8v5.4c0 4.6-3.2 7.9-7.5 9.8-4.3-1.9-7.5-5.2-7.5-9.8V5.8z"/><path d="M9 11.8l2.2 2.2 4-4.2"/></svg>',
+      alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 17H3z"/><path d="M12 10v4"/><circle cx="12" cy="17" r="0.5" fill="currentColor"/></svg>',
+      link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.2 4.2 0 0 0 6 .4l3-3a4.24 4.24 0 1 0-6-6l-1.5 1.5"/><path d="M14 10a4.2 4.2 0 0 0-6-.4l-3 3a4.24 4.24 0 1 0 6 6L12.5 17"/></svg>',
+      wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.8" cy="14" r="1.1" fill="currentColor" stroke="none"/></svg>',
+      key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="14.5" r="4.5"/><path d="M11.5 11L20 2.5M17 5.5l3 3M14.5 8l2.5 2.5"/></svg>',
+      words: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h7M14.5 10H17"/></svg>',
+      chain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2" opacity=".45"/><rect x="3" y="13" width="8" height="8" rx="2" opacity=".45"/></svg>',
+      qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 13.5h3v3h-3zM17.5 17.5h3v3h-3z"/></svg>',
+      apps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
+      refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3.5V8h-4.5"/></svg>',
+      check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>'
+    };
+
+    var CATS = {
+      net:    { name: "أساسيات الإنترنت" },
+      safety: { name: "الأمان والحماية" },
+      wallet: { name: "المحافظ الرقمية" },
+      apps:   { name: "التطبيقات" }
+    };
+
+    /* ================= Lessons ================= */
+    var LESSONS = [
+      /* ---------- أساسيات الإنترنت ---------- */
+      { id:"net-internet", cat:"net", icon:"globe", title:"يعني إيه الإنترنت؟",
+        explain:["الإنترنت شبكة ضخمة بتوصل أجهزة الكمبيوتر والموبايلات في العالم كله ببعض، زي شبكة طرق بتوصل المدن ببعضها.",
+                 "لما تفتح موقع أو تبعت رسالة، المعلومة بتتسافر عبر الشبكة دي في أجزاء صغيرة وبتوصل في ثواني.",
+                 "الموبايل بتاعك بيوصل للإنترنت بطريقتين: الواي فاي، أو بيانات الموبايل (الداتا) اللي جاية من شركة الاتصالات."],
+        example:"تخيّل الإنترنت زي شبكة مواسير مية واصلة لكل البيوت: إنت بتفتح الحنفية (الموبايل) والمية (المعلومات) توصلك من أي مكان في العالم.",
+        quiz:[
+          { q:"الإنترنت هو إيه بالظبط؟", opts:["تطبيق واحد على الموبايل","شبكة بتوصل الأجهزة في العالم كله ببعض","اسم شركة اتصالات"], a:1, why:"الإنترنت شبكة عالمية بتربط الأجهزة ببعض، مش تطبيق ولا شركة واحدة." },
+          { q:"الموبايل بيوصل للإنترنت إزاي؟", opts:["بالواي فاي أو بيانات الموبايل","بالبلوتوث بس","لازم يتوصل بسلك دايمًا"], a:0, why:"الطريقتين الأساسيين هما الواي فاي وباقة بيانات الموبايل." },
+          { q:"لما تبعت رسالة لصاحبك برّه مصر، بتوصل بسرعة ليه؟", opts:["عشان المعلومة بتتسافر عبر شبكة الإنترنت في ثواني","عشان الموبايلات قريبة من بعض","بالصدفة"], a:0, why:"المعلومات بتتنقل عبر الشبكة العالمية بسرعة كبيرة جدًا." }
+        ]},
+      { id:"net-browser", cat:"net", icon:"compass", title:"المتصفح والموقع والرابط… إيه الفرق؟",
+        explain:["المتصفح هو البرنامج اللي بتفتح بيه المواقع، زي جوجل كروم أو متصفح Pi. هو زي العربية اللي بتوصّلك.",
+                 "الموقع هو المكان اللي رايح له على الإنترنت، زي محل أو بيت له عنوان.",
+                 "الرابط (اللينك) هو عنوان الموقع نفسه، زي «example.com». لو العنوان غلط حرف واحد، هتروح مكان تاني خالص — ويمكن يكون موقع نصب."],
+        example:"المتصفح هو التاكسي، والموقع هو المحل اللي رايح تشتري منه، والرابط هو عنوان المحل بالظبط: شارع ورقم عمارة.",
+        tip:"قبل ما تكتب كلمة سر أو أي بيانات في موقع، بص على الرابط وتأكد إنه العنوان الصح بالحرف.",
+        quiz:[
+          { q:"المتصفح وظيفته إيه؟", opts:["هو البرنامج اللي بنفتح بيه المواقع","هو عنوان الموقع","هو نوع من المحافظ"], a:0, why:"المتصفح هو البرنامج اللي بيوصّلك للمواقع، زي كروم أو متصفح Pi." },
+          { q:"الرابط (اللينك) يعني إيه؟", opts:["كلمة السر","عنوان الموقع على الإنترنت","اسم الواي فاي"], a:1, why:"الرابط هو عنوان الموقع، ولو حرف واحد غلط ممكن يوديك لمكان تاني." },
+          { q:"ليه لازم تتأكد من الرابط قبل ما تدخل بياناتك؟", opts:["عشان النت يبقى أسرع","عشان فيه مواقع نصب بتقلّد المواقع الحقيقية","مش مهم خالص"], a:1, why:"مواقع النصب بتقلّد الحقيقية بعناوين شبهها، فالتدقيق في الرابط بيحميك." }
+        ]},
+      { id:"net-wifi-data", cat:"net", icon:"wifi", title:"الواي فاي وبيانات الموبايل",
+        explain:["الواي فاي إنترنت لاسلكي جاي من راوتر قريب منك، زي راوتر البيت أو الكافيه. مداه قصير، وغالبًا من غير حد للاستهلاك في البيت.",
+                 "بيانات الموبايل (الداتا) جاية من أبراج شركة الاتصالات، وبتشتغل معاك في أي مكان فيه تغطية، بس بتتحاسب من باقتك.",
+                 "الاتنين بيوصّلوك لنفس الإنترنت، الفرق بس في الطريق والمسافة والتكلفة."],
+        example:"الواي فاي زي صنبور مية البيت: قريب ومريح وانت في البيت. وبيانات الموبايل زي إزازة المية اللي واخدها معاك برّه: ماشية معاك في كل مكان بس بتخلص.",
+        quiz:[
+          { q:"إيه الفرق الأساسي بين الواي فاي وبيانات الموبايل؟", opts:["الواي فاي أسرع دايمًا","الواي فاي جاي من راوتر قريب، والداتا جاية من أبراج الاتصالات","مفيش أي فرق"], a:1, why:"الواي فاي مصدره راوتر قريب، وبيانات الموبايل مصدرها أبراج الشركة وبتتحاسب من الباقة." },
+          { q:"بيانات الموبايل بتشتغل فين؟", opts:["في البيت بس","في أي مكان فيه تغطية شبكة","لازم تكون جنب الراوتر"], a:1, why:"الداتا بتشتغل معاك طول ما فيه تغطية من شبكة الاتصالات." },
+          { q:"لما تتفرج على فيديوهات كتير على بيانات الموبايل، إيه اللي بيحصل؟", opts:["الباقة ممكن تخلص بسرعة","الواي فاي بيبوظ","الموبايل بيقفل"], a:0, why:"الفيديوهات بتستهلك داتا كتير، فالباقة ممكن تخلص بسرعة." }
+        ]},
+      { id:"net-cloud", cat:"net", icon:"cloud", title:"يعني إيه «السحابة» (الكلاود)؟",
+        explain:["السحابة مش سحابة في السما! دي أجهزة كمبيوتر كبيرة تابعة لشركات، شغالة طول الوقت ومتصلة بالإنترنت، بنخزّن عليها صورنا وملفاتنا.",
+                 "لما صورك تتحفظ «على السحابة»، هي فعليًا محفوظة على أجهزة الشركة، وتقدر توصلها من أي موبايل أو كمبيوتر بحسابك.",
+                 "ميزتها إن ملفاتك متضيعش لو موبايلك ضاع، وعيبها إنك لازم تحمي حسابك كويس لأن أي حد يدخل حسابك يقدر يوصلها."],
+        example:"السحابة زي دولاب تخزين مؤجّر برّه البيت: حاجتك محفوظة فيه بأمان، وتقدر تروح تجيبها بأي وقت بمفتاحك (حسابك وكلمة سرك).",
+        quiz:[
+          { q:"«السحابة» في التكنولوجيا معناها إيه؟", opts:["سحابة في السما بتخزن الصور","أجهزة كمبيوتر كبيرة متصلة بالإنترنت بنخزن عليها ملفاتنا","اسم تطبيق صور"], a:1, why:"السحابة أجهزة تخزين تابعة لشركات، متصلة بالإنترنت طول الوقت." },
+          { q:"إيه ميزة تخزين صورك على السحابة؟", opts:["بتخلي الموبايل أتقل","متضيعش لو الموبايل ضاع وتوصلها من أي جهاز","بتشحن البطارية"], a:1, why:"النسخة اللي على السحابة بتفضل موجودة حتى لو الجهاز ضاع." },
+          { q:"إيه أهم حاجة تحمي بيها ملفاتك على السحابة؟", opts:["تحمي حسابك بكلمة سر قوية وتحقق بخطوتين","تشارك كلمة السر مع أصحابك","متعملش حساب أصلًا"], a:0, why:"حسابك هو مفتاح ملفاتك، فحمايته بكلمة سر قوية وتحقق بخطوتين أساسية." }
+        ]},
+
+      /* ---------- الأمان والحماية ---------- */
+      { id:"safety-password", cat:"safety", icon:"lock", title:"كلمة سر قوية… تتعمل إزاي؟",
+        explain:["كلمة السر القوية طويلة (١٢ حرف على الأقل) وخليط من حروف كبيرة وصغيرة وأرقام ورموز، ومش كلمة سهلة التخمين زي اسمك أو تاريخ ميلادك.",
+                 "أهم قاعدة: كلمة سر مختلفة لكل حساب. لو موقع واحد اتسربت كلمات سره، باقي حساباتك تفضل في أمان.",
+                 "متشاركش كلمة سرك مع أي حد، ومتكتبهاش في ورقة ملزوقة على الشاشة. لو خايف تنساها، استخدم جملة طويلة سهلة عليك وصعبة على غيرك."],
+        example:"كلمة السر زي مفتاح البيت: لو كل أبواب حياتك بتفتح بنفس المفتاح، وضاع المفتاح مرة واحدة… كل حاجة بقت مفتوحة. خليك لكل باب مفتاحه.",
+        tip:"أي موقع أو شخص يطلب منك كلمة السر برّه صفحة تسجيل الدخول الرسمية — ده نصب. الدعم الحقيقي عمره ما بيطلب كلمة سرك.",
+        quiz:[
+          { q:"إيه كلمة السر الأقوى من دول؟", opts:["mohamed123","عيد ميلادي 1990","جملة طويلة فيها حروف وأرقام ورموز"], a:2, why:"الطول والتنوع بيخلوا كلمة السر صعبة التخمين جدًا." },
+          { q:"ليه لازم كلمة سر مختلفة لكل حساب؟", opts:["عشان لو واحدة اتسربت، باقي الحسابات تفضل آمنة","عشان المواقع بتحب كده","مش لازم، واحدة تكفي"], a:0, why:"تكرار نفس كلمة السر بيعرّض كل حساباتك للخطر لو موقع واحد اتسرق." },
+          { q:"مين ممكن تشارك معاه كلمة السر؟", opts:["موظف الدعم لو طلبها","أقرب صاحب ليا","ولا حد أبدًا"], a:2, why:"كلمة السر سر شخصي، والدعم الحقيقي عمره ما بيطلبها." }
+        ]},
+      { id:"safety-2fa", cat:"safety", icon:"shield", title:"التحقق بخطوتين (2FA)… يعني إيه؟",
+        explain:["التحقق بخطوتين يعني بعد ما تكتب كلمة السر، الموقع يطلب منك دليل تاني إنك إنت صاحب الحساب: كود بيوصلك في رسالة أو بيظهر في تطبيق خاص.",
+                 "كده حتى لو حد عرف كلمة سرك، مش هيعرف يدخل حسابك من غير الكود اللي بيوصلك إنت بس.",
+                 "فعّل التحقق بخطوتين في كل حساب مهم: الإيميل، الحسابات البنكية، والمحافظ. دي من أقوى خطوات الحماية وأسهلها."],
+        example:"التحقق بخطوتين زي باب البيت بقفلين: مفتاح (كلمة السر) وكالون تاني (الكود). الحرامي لو سرق مفتاح واحد بس، الباب لسه مقفول.",
+        tip:"كود التحقق سر زي كلمة السر بالظبط: متديهوش لأي حد يطلبه منك في رسالة أو مكالمة.",
+        quiz:[
+          { q:"التحقق بخطوتين بيضيف إيه على كلمة السر؟", opts:["بيخلي النت أسرع","خطوة تأكيد تانية بكود بيوصلك إنت بس","بيغيّر كلمة السر كل يوم"], a:1, why:"بعد كلمة السر بيطلب كود تأكيد، فالحساب بيبقى محمي بقفلين." },
+          { q:"لو حد سرق كلمة سرك وانت مفعّل التحقق بخطوتين، يقدر يدخل حسابك؟", opts:["أيوه على طول","لأ، محتاج الكود اللي بيوصلك إنت","يقدر لو حاول مرتين"], a:1, why:"من غير كود التحقق اللي بيوصلك، كلمة السر لوحدها مش كفاية للدخول." },
+          { q:"كود التحقق اللي وصلك في رسالة، تعمل بيه إيه لو حد طلبه منك؟", opts:["أبعتهوله بسرعة","مدّيهوش لأي حد أبدًا","أنشره على صفحتي"], a:1, why:"الكود سر شخصي، وأي حد يطلبه منك غالبًا بيحاول يسرق حسابك." }
+        ]},
+      { id:"safety-scam", cat:"safety", icon:"alert", title:"رسائل النصب والاحتيال… تعرفها إزاي؟",
+        explain:["رسائل النصب رسائل بتوهمك إنك كسبت جايزة، أو إن حسابك هيتقفل، أو إن فيه مشكلة لازم تتحل «دلوقتي حالًا» — وهدفها تخليك تدوس على رابط أو تبعت بياناتك.",
+                 "علاماتها: استعجال وتهديد («قدامك ساعة واحدة بس!»)، وعود بمكسب كبير من غير مجهود، ورابط شكله غريب، وطلب بيانات سرية زي عبارة الاسترداد أو كلمة السر.",
+                 "القاعدة الذهبية: أي رسالة تطلب سرّك أو فلوسك أو تدوس على رابط مش متأكد منه — امسحها ومتردّش. والجهات الحقيقية عمرها ما هتطلب أسرارك في رسالة."],
+        example:"النصّاب عامل زي اللي بيخبط على بابك ويقولك «أنا من شركة المية ولازم أدخل دلوقتي حالًا». الرد الصح: متفتحش، واتصل بالشركة بنفسك من رقمها الرسمي وتأكد.",
+        tip:"مفيش حاجة اسمها «ابعت عبارة الاسترداد عشان نفعّل حسابك» أو «حوّل مبلغ صغير عشان تستلم جايزتك» — دي كلها نصب مؤكد.",
+        quiz:[
+          { q:"إيه علامة من علامات رسالة النصب؟", opts:["بتستعجلك وتهددك إن الحساب هيتقفل حالًا","مكتوبة بلغة رسمية هادية","جاية من رقم تعرفه كويس"], a:0, why:"الاستعجال والتهديد أسلوب معروف للنصابين عشان متلحقش تفكر." },
+          { q:"وصلك رسالة: «كسبت جايزة! ابعت عبارة الاسترداد عشان تستلمها». تعمل إيه؟", opts:["أبعتها بسرعة قبل ما الجايزة تروح","أمسح الرسالة ومرّدش — دي نصب","أبعت نص العبارة بس"], a:1, why:"محدش بيطلب عبارة الاسترداد أبدًا، وطلبها معناه نصب مؤكد." },
+          { q:"أحسن تصرف مع رابط مش متأكد منه في رسالة؟", opts:["أدوس عليه وأشوف","مدوسش عليه وأدخل للموقع بنفسي من عنوانه الرسمي","أبعته لأصحابي يجربوه"], a:1, why:"الدخول بنفسك من العنوان الرسمي بيحميك من روابط النصب المقلّدة." }
+        ]},
+      { id:"safety-links", cat:"safety", icon:"link", title:"الروابط المشبوهة… بص قبل ما تدوس",
+        explain:["الرابط هو عنوان الموقع. النصابين بيعملوا مواقع شكلها زي الحقيقية بالظبط، بس بعنوان مختلف بحرف أو كلمة زيادة.",
+                 "قبل ما تدوس: اقرا العنوان كلمة كلمة، وخد بالك من الحروف المتشابهة والأسماء الغريبة والروابط المختصرة اللي مش باين رايحة فين.",
+                 "ولو رسالة طلبت منك تسجّل دخول «فورًا»، اقفلها وافتح الموقع أو التطبيق بنفسك بالطريقة اللي عارفها."],
+        example:"الرابط زي لافتة المحل: النصّاب ممكن يعمل محل شكله زي محلك المشهور بالظبط، بس في شارع تاني. لازم تبص على اسم الشارع (العنوان) قبل ما تدخل.",
+        quiz:[
+          { q:"أهم حاجة تعملها قبل ما تدوس على رابط؟", opts:["أدوس بسرعة","أقرا العنوان كويس وأتأكد إنه الموقع الصح","أدوس من موبايل تاني"], a:1, why:"قراءة العنوان بعناية بتكشف أغلب روابط النصب المقلّدة." },
+          { q:"رابط جالك في رسالة بيقولك سجّل دخول حالًا. الأحسن؟", opts:["أسجّل من الرابط على طول","أقفل الرسالة وأفتح التطبيق أو الموقع بنفسي","أبعت الرابط لصاحبي يدخل قبلي"], a:1, why:"الدخول بنفسك من الطريق اللي عارفه بيبعدك عن المواقع المقلّدة." },
+          { q:"إيه اللي يخوّف في رابط؟", opts:["إنه قصير وبسيط","عنوانه فيه حروف غريبة أو اسم شبه الموقع المشهور بس مش هو","إنه جاي في رسالة طويلة"], a:1, why:"تقليد اسم الموقع بحروف مختلفة أسلوب شائع جدًا في النصب." }
+        ]},
+      { id:"safety-publicwifi", cat:"safety", icon:"wifi", title:"الواي فاي العام… مريح بس خد بالك",
+        explain:["الواي فاي العام في الكافيهات والمولات مفتوح لناس كتير، وممكن يكون مش متأمّن كويس، وأحيانًا حد يعمل شبكة بنفس الاسم عشان يوقع الناس.",
+                 "على الواي فاي العام: اتصفح واتفرج عادي، بس بلاش تدخل حسابات مهمة أو محافظ أو تعمل عمليات حساسة.",
+                 "الحاجات المهمة اعملها من بيانات موبايلك أو واي فاي بيتك اللي واثق فيه، وتأكد من اسم الشبكة الصح من المكان نفسه."],
+        example:"الواي فاي العام زي قعدة في قهوة زحمة: تتكلم في مواضيع عادية براحتك، بس مش هتحكي أسرارك المالية بصوت عالي قدام الكل.",
+        quiz:[
+          { q:"إيه الخطر في الواي فاي العام؟", opts:["بيخلص البطارية","ممكن يكون مش متأمّن أو شبكة مقلّدة بنفس الاسم","بيخلي الشاشة أغمق"], a:1, why:"الشبكات العامة مفتوحة لناس كتير، وفيه شبكات مزيفة بتقلّد أسماء الأماكن." },
+          { q:"إيه الحاجة اللي بلاش تعملها على واي فاي كافيه؟", opts:["تتفرج على أخبار","تدخل محفظتك أو حسابك البنكي","تشوف الطقس"], a:1, why:"العمليات الحساسة أأمن على شبكتك الخاصة أو بيانات موبايلك." },
+          { q:"قبل ما تتصل بواي فاي مكان، تعمل إيه؟", opts:["أتصل بأول شبكة تظهر","أتأكد من اسم الشبكة الصح من المكان نفسه","أشارك كلمة السر مع اللي جنبي"], a:1, why:"التأكد من الاسم الرسمي بيحميك من الشبكات المزيفة." }
+        ]}
+    ];
+
+    LESSONS.push(
+      /* ---------- المحافظ الرقمية ---------- */
+      { id:"wallet-what", cat:"wallet", icon:"wallet", title:"يعني إيه محفظة رقمية؟",
+        explain:["المحفظة الرقمية تطبيق أو جهاز بيخليك تدير أصولك الرقمية: تشوف رصيدك، وتستلم وتبعت.",
+                 "نقطة مهمة: المحفظة مش بيتحفظ فيها العملات «جواها» زي محفظة الجلد. الأصول موجودة على شبكة البلوك تشين، والمحفظة معاها «المفاتيح» اللي تثبت إن الأصول دي بتاعتك.",
+                 "عشان كده حماية مفاتيحك وعبارة الاسترداد بتاعة محفظتك هي حماية لأصولك نفسها."],
+        example:"المحفظة الرقمية زي محفظة جلد فيها مفتاح خزنتك وكشف حسابك: الخزنة نفسها (البلوك تشين) في مكان تاني، بس من غير مفتاحك محدش يقدر يوصل للي فيها — ولا حتى إنت!",
+        tip:"المحفظة عمرها ما هتطلب منك عبارة الاسترداد في موقع أو رسالة. أي حد يطلبها منك نصّاب.",
+        quiz:[
+          { q:"المحفظة الرقمية بتعمل إيه؟", opts:["بتطبع فلوس ورق","بتدير أصولك الرقمية وتخليك تبعت وتستلم","بتزوّد رصيدك لوحده"], a:1, why:"المحفظة أداة لإدارة أصولك: عرض الرصيد والإرسال والاستلام." },
+          { q:"الأصول الرقمية محفوظة فين فعلًا؟", opts:["جوّه الموبايل نفسه","على شبكة البلوك تشين، والمحفظة معاها المفاتيح","عند شركة الموبايل"], a:1, why:"الأصول على البلوك تشين، والمحفظة بتحمل المفاتيح اللي تثبت ملكيتك." },
+          { q:"إيه أهم حاجة تحميها في محفظتك؟", opts:["لون التطبيق","المفاتيح وعبارة الاسترداد","صورة البروفايل"], a:1, why:"المفاتيح وعبارة الاسترداد هي دليل ملكيتك، وحمايتها حماية لأصولك." }
+        ]},
+      { id:"wallet-pass-vs-seed", cat:"wallet", icon:"words", title:"كلمة السر وعبارة الاسترداد… إيه الفرق؟",
+        explain:["كلمة السر (الباسورد) بتكتبها عشان تفتح التطبيق على جهازك. لو نسيتها، ممكن تستعيد حسابك بعبارة الاسترداد.",
+                 "عبارة الاسترداد مجموعة كلمات مرتبة (غالبًا ١٢ أو ٢٤ كلمة) بتتولد لما تعمل المحفظة. دي «المفتاح الرئيسي» اللي يقدر يرجّع محفظتك على أي جهاز.",
+                 "الفرق الجوهري: كلمة السر بتتغير، وعبارة الاسترداد لأ. وأي حد معاه عبارة الاسترداد يقدر يوصل لمحفظتك كلها — عشان كده هي أخطر سر عندك."],
+        example:"كلمة السر زي قفل باب الشقة: ممكن تغيّره لو ضاع. عبارة الاسترداد زي صك ملكية الشقة نفسه: اللي معاه الصك يقدر يثبت إن الشقة بتاعته، فخليه في مكان أمين ومتوريهوش لحد.",
+        tip:"عبارة الاسترداد متتطلبش منك أبدًا في أي موقع أو رسالة أو مكالمة. اللي يطلبها بيحاول يسرق محفظتك، مهما قال إنه «دعم فني».",
+        quiz:[
+          { q:"عبارة الاسترداد هي إيه؟", opts:["اسم المستخدم","مجموعة كلمات مرتبة هي المفتاح الرئيسي للمحفظة","كود بيتبعت في رسالة"], a:1, why:"عبارة الاسترداد كلمات مرتبة بتقدر ترجّع بيها محفظتك على أي جهاز." },
+          { q:"نسيت كلمة سر التطبيق… ترجّع محفظتك إزاي؟", opts:["بعبارة الاسترداد","باسم المستخدم بس","مستحيل ترجع بأي طريقة"], a:0, why:"عبارة الاسترداد هي طريقة استرجاع المحفظة لو نسيت كلمة السر أو ضاع الجهاز." },
+          { q:"حد من «الدعم» طلب عبارة الاسترداد عشان يساعدك. تعمل إيه؟", opts:["أبعتها لو شكله رسمي","مرّدهاش أبدًا — الدعم الحقيقي عمره ما يطلبها","أبعت أول كلمتين بس"], a:1, why:"عبارة الاسترداد لا تُشارك أبدًا، وطلبها علامة نصب مؤكدة." }
+        ]},
+      { id:"wallet-privatekey", cat:"wallet", icon:"key", title:"المفتاح الخاص… سرّك الكبير",
+        explain:["المفتاح الخاص رمز سري طويل بيثبت إنك صاحب الأصول في محفظتك، وبيوقّع بيه على أي عملية إرسال.",
+                 "القاعدة بسيطة وصارمة: المفتاح الخاص لا يُشارك أبدًا — لا مع صديق، ولا دعم، ولا موقع، ولا حتى لو وعدوك بمكسب.",
+                 "محفظتك وعبارة الاسترداد بيحموه عنك غالبًا، فإنت مش محتاج تشوفه أو تكتبه في حتة. لو حد شافه، اعتبر محفظتك مفتوحة لأي حد."],
+        example:"المفتاح الخاص زي توقيعك اللي البنك بيقبله على الشيكات، بس أقوى: اللي معاه يقدر يوقّع ويمشي عمليات باسمك. هتدي توقيعك الفاضي لحد؟ أكيد لأ.",
+        tip:"لا عبارة الاسترداد، ولا المفتاح الخاص، ولا كلمة السر: التلاتة أسرار شخصية، ومشاركة أي واحد فيهم ممكن تكلفك محفظتك كلها.",
+        quiz:[
+          { q:"المفتاح الخاص بيعمل إيه؟", opts:["بيثبت ملكيتك وبيوقّع على عمليات الإرسال","بيزوّد سرعة الإنترنت","هو اسم المحفظة العلني"], a:0, why:"المفتاح الخاص هو دليل الملكية ووسيلة توقيع العمليات." },
+          { q:"مين ممكن تديله المفتاح الخاص؟", opts:["الدعم الفني","أقرب الناس ليا","ولا أي حد أبدًا"], a:2, why:"المفتاح الخاص سر مطلق، ومشاركته بتفتح محفظتك لأي حد." },
+          { q:"لو حد شاف مفتاحك الخاص، إيه الوضع؟", opts:["عادي، مفيش خطر","محفظتك بقت معرّضة بالكامل ولازم تنقل أصولك لمحفظة جديدة","بيقدر يشوف الرصيد بس"], a:1, why:"اللي معاه المفتاح يقدر يتحكم في الأصول، فالنقل لمحفظة جديدة هو الحل الآمن." }
+        ]},
+      { id:"wallet-blockchain", cat:"wallet", icon:"chain", title:"يعني إيه بلوك تشين؟ ببساطة",
+        explain:["البلوك تشين دفتر حسابات رقمي مشترك: كل عملية بتتسجل فيه، والدفتر ده متوزع نسخ منه على أجهزة كتير حول العالم.",
+                 "العمليات بتتجمع في «بلوكات» (كتل) مربوطة ببعض بالترتيب، وده بيخلي تغيير سجل قديم صعب جدًا لأنه هيبان في كل النسخ.",
+                 "مش محتاج تفهم كل التفاصيل التقنية؛ افتكر بس: دفتر مشترك، شفاف في التسجيل، وصعب التلاعب فيه — وده أساس المحافظ والعملات الرقمية."],
+        example:"البلوك تشين زي دفتر الجمعية في الحارة: كل دفعة مكتوبة قدام الكل، وعند كل واحد نسخة من الدفتر. لو حد حاول يزوّر سطر قديم، باقي النسخ هتفضحه.",
+        quiz:[
+          { q:"البلوك تشين شبه إيه أكتر حاجة؟", opts:["دفتر حسابات مشترك متوزعة نسخه على أجهزة كتير","مجلد سري عند شركة واحدة","تطبيق محادثة"], a:0, why:"هو سجل مشترك للعمليات، نسخه موجودة عند مشاركين كتير." },
+          { q:"ليه صعب التلاعب بسجل قديم في البلوك تشين؟", opts:["لأنه مكتوب بقلم رصاص","لأن النسخ كتير وأي تغيير هيبان","لأنه محدش بيبص عليه"], a:1, why:"توزيع النسخ وربط الكتل ببعض بيخلي التزوير صعب وينكشف بسرعة." },
+          { q:"العمليات في البلوك تشين بتتجمع في إيه؟", opts:["رسائل خاصة","بلوكات (كتل) مربوطة ببعض بالترتيب","صور وفيديوهات"], a:1, why:"العمليات بتتسجل في كتل متسلسلة، ومن هنا جه الاسم." }
+        ]},
+
+      /* ---------- التطبيقات ---------- */
+      { id:"apps-qr", cat:"apps", icon:"qr", title:"رمز QR… المربع اللي بنصوّره",
+        explain:["رمز QR مربع مليان نقط وأشكال سودا وبيضا، جواه معلومة مخزّنة: رابط موقع، أو عنوان محفظة، أو بيانات اتصال بالواي فاي.",
+                 "لما بتصوّره بكاميرا الموبايل، الجهاز بيقرا المعلومة وينفذها: يفتح الرابط أو يملأ العنوان — بسرعة وبدون ما تكتب بإيدك وتغلط.",
+                 "خد بالك: رمز QR ممكن يوديك لرابط نصب زي أي رابط. قبل ما تأكد أي عملية، بص على العنوان أو الرابط اللي ظهر وتأكد إنه صح."],
+        example:"رمز QR زي باركود السوبر ماركت بس أقوى: الكاشير بيعديه على الجهاز فيقرا اسم وسعر المنتج فورًا. هنا الموبايل بيقرا رابط أو عنوان كامل في ثانية.",
+        tip:"قبل ما تبعت أي حاجة بعد مسح QR، راجع العنوان اللي ظهر حرف حرف — النصابين بيبدّلوا رموز QR في الأماكن العامة.",
+        quiz:[
+          { q:"رمز QR بيخزّن إيه جواه؟", opts:["صورة شخصية","معلومة زي رابط أو عنوان محفظة","شحن بطارية"], a:1, why:"الرمز بيخزّن معلومة نصية: رابط، عنوان، أو بيانات اتصال." },
+          { q:"إيه فايدة QR بدل الكتابة بالإيد؟", opts:["أسرع وبيمنع غلطات الكتابة في العناوين الطويلة","بيخلي الموبايل أخف","ملهوش فايدة"], a:0, why:"المسح بينقل العنوان بدقة وسرعة من غير أخطاء كتابة." },
+          { q:"بعد ما تمسح QR لعملية إرسال، تعمل إيه قبل التأكيد؟", opts:["أأكد على طول","أراجع العنوان اللي ظهر وأتأكد إنه صح","أمسح الرمز تاني"], a:1, why:"مراجعة العنوان قبل التأكيد بتحميك من رموز مزيفة أو مبدّلة." }
+        ]},
+      { id:"apps-permissions", cat:"apps", icon:"apps", title:"أذونات التطبيقات… بيطلب إيه وليه؟",
+        explain:["لما تثبّت تطبيق، ممكن يطلب «إذن» يوصل لحاجات في موبايلك: الكاميرا، الصور، الموقع، أو جهات الاتصال.",
+                 "الإذن المنطقي له علاقة بوظيفة التطبيق: تطبيق كاميرا محتاج الكاميرا، وتطبيق خرائط محتاج الموقع. لكن تطبيق آلة حاسبة يطلب جهات اتصالك؟ ده غريب ويستاهل توقف.",
+                 "تقدر تراجع الأذونات في أي وقت من إعدادات الموبايل وتقفل أي إذن مش مقتنع بيه — التطبيق غالبًا هيشتغل عادي."],
+        example:"الأذونات زي مفاتيح بتديها لصنايعي جاي يصلح حاجة في بيتك: السبّاك محتاج مفتاح الحمّام بس، مش مفاتيح البيت كله. ادّي كل تطبيق اللي محتاجه فعلًا بس.",
+        quiz:[
+          { q:"إذن التطبيق معناه إيه؟", opts:["سماح للتطبيق يوصل لحاجة في موبايلك زي الكاميرا أو الموقع","تحديث جديد نزل","إعلان جوّه التطبيق"], a:0, why:"الإذن هو السماح بالوصول لميزة أو بيانات في جهازك." },
+          { q:"تطبيق آلة حاسبة طلب يوصل لجهات اتصالك وموقعك. تعمل إيه؟", opts:["أوافق على طول","أرفض — الطلب مش منطقي لوظيفته","أقفل الموبايل خالص"], a:1, why:"الأذونات لازم تناسب وظيفة التطبيق، والطلبات الغريبة علامة خطر." },
+          { q:"تقدر تقفل إذن ادّيته قبل كده؟", opts:["لأ، خلاص راح","أيوه، من إعدادات الموبايل في أي وقت","لازم أمسح الموبايل كله"], a:1, why:"إعدادات الجهاز بتخليك تراجع وتقفل أي إذن وقت ما تحب." }
+        ]},
+      { id:"apps-update", cat:"apps", icon:"refresh", title:"تحديث التطبيقات والنسخة الاحتياطية",
+        explain:["تحديث التطبيقات مش بس شكل جديد: التحديثات غالبًا بتسد ثغرات أمنية اكتشفوها، وبتحميك من مشاكل واختراقات.",
+                 "النسخة الاحتياطية نسخة تانية من حاجاتك المهمة (صور، ملفات، بيانات محفظة مكتوبة على ورق في مكان أمين) عشان لو جهازك ضاع أو باظ، تقدر ترجّعها.",
+                 "القاعدة: حدّث أول بأول من المتجر الرسمي بس، واعمل نسخة احتياطية لحاجاتك المهمة قبل ما تحتاجها — وقت الضياع مش وقت التفكير."],
+        example:"التحديث زي صيانة العربية الدورية: ممكن تمشي من غيرها شوية، بس إهمالها بيعرّضك لعطل كبير. والنسخة الاحتياطية زي الكاوتش الاستبني: بتحمد ربنا إنه موجود يوم ما تحتاجه.",
+        tip:"حدّث التطبيقات من المتجر الرسمي فقط. أي «تحديث» يجيلك في رسالة أو رابط برّه المتجر ممكن يكون برنامج خبيث.",
+        quiz:[
+          { q:"ليه تحديث التطبيقات مهم للأمان؟", opts:["بيغيّر لون الأيقونة","بيسد ثغرات أمنية ممكن تُستغل","بيزوّد مساحة الموبايل"], a:1, why:"التحديثات بتصلّح ثغرات أمنية ومشاكل مكتشفة في النسخ القديمة." },
+          { q:"النسخة الاحتياطية فايدتها إيه؟", opts:["بتخلي النت أسرع","بتخليك ترجّع حاجاتك لو الجهاز ضاع أو باظ","بتشحن أسرع"], a:1, why:"وجود نسخة تانية من بياناتك المهمة بيحميك من فقدانها نهائيًا." },
+          { q:"تحدّث تطبيقاتك منين؟", opts:["من أي رابط يجيني في رسالة","من المتجر الرسمي بس","من مواقع مجهولة أسرع"], a:1, why:"المتجر الرسمي هو المصدر الآمن، والروابط الخارجية ممكن تحمل برامج خبيثة." }
+        ]}
+    );
+
+    /* ================= Badges ================= */
+    var BADGES = [
+      { id:"first",  name:"أول خطوة",      desc:"خلّص أول درس",                    icon:"compass", test:function(s){ return s.completed.length >= 1; } },
+      { id:"three",  name:"بتسخّن",        desc:"خلّص ٣ دروس",                     icon:"apps",    test:function(s){ return s.completed.length >= 3; } },
+      { id:"seven",  name:"نص الطريق",     desc:"خلّص ٧ دروس",                     icon:"globe",   test:function(s){ return s.completed.length >= 7; } },
+      { id:"all",    name:"بسّطها كلها",   desc:"خلّص كل الدروس",                 icon:"shield",  test:function(s){ return s.completed.length >= LESSONS.length; } },
+      { id:"perfect",name:"علامة كاملة",   desc:"هات ٣ من ٣ في أي كويز",          icon:"star",    test:function(s){ return Object.keys(s.scores).some(function(k){ return s.scores[k] >= 3; }); } },
+      { id:"guard",  name:"حارس الأمان",   desc:"خلّص كل دروس الأمان والحماية",   icon:"shield",  test:function(s){ return LESSONS.filter(function(l){return l.cat==="safety";}).every(function(l){ return s.completed.indexOf(l.id) >= 0; }); } },
+      { id:"streak3",name:"مواظب",         desc:"٣ أيام ورا بعض",                 icon:"flame",   test:function(s){ return s.streak >= 3; } },
+      { id:"pts100", name:"عدّاد النقاط",  desc:"اجمع ١٠٠ نقطة",                  icon:"star",    test:function(s){ return totalPoints(s) >= 100; } }
+    ];
+    ICONS.star = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 5.9 6.4.6-4.8 4.3 1.4 6.3L12 15.9 6.4 19.1l1.4-6.3L3 8.5l6.4-.6z"/></svg>';
+    ICONS.flame = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3-1.5 4.5-2.5 6C8.3 9.8 8 11 8 12.5A4.5 4.5 0 0 0 12.5 17 4.7 4.7 0 0 0 17 12.3c0-1.8-.8-3.2-1.7-4.5-.5 1-1.2 1.7-2.1 2.1.3-2.4-.1-5.4-1.2-7.9zM12 21.5A6.8 6.8 0 0 1 5.2 14C5.2 8.5 10 6.5 10.7 2c2.8 2.6 3.4 5.7 3 8 .7-.5 1.3-1.3 1.7-2.4 1.7 1.9 2.9 4.2 2.9 6.6A6.9 6.9 0 0 1 12 21.5z"/></svg>';
+
+    /* ================= State ================= */
+    var LS_KEY = "basatne_v1";
+    function defaultState(){ return { scores:{}, completed:[], badges:[], streak:0, lastQuizDay:"" }; }
+    function loadState(){
+      try { var raw = localStorage.getItem(LS_KEY); if (!raw) return defaultState();
+        var s = JSON.parse(raw); var d = defaultState();
+        s.scores = s.scores || d.scores; s.completed = s.completed || d.completed;
+        s.badges = s.badges || d.badges; s.streak = s.streak || 0; s.lastQuizDay = s.lastQuizDay || "";
+        return s;
+      } catch(e){ return defaultState(); }
+    }
+    function saveState(){ try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){} }
+    function totalPoints(s){ var t = 0; Object.keys(s.scores).forEach(function(k){ t += (s.scores[k] || 0) * 10; }); return t; }
+    function dayStr(d){ return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate(); }
+
+    var state = loadState();
+    var currentLesson = null;
+    var quizIndex = 0, quizCorrect = 0, quizAnswered = false;
+    var lastResult = null;
+
+    /* ================= Helpers ================= */
+    function $(id){ return document.getElementById(id); }
+    function lessonById(id){ for (var i=0;i<LESSONS.length;i++) if (LESSONS[i].id===id) return LESSONS[i]; return null; }
+    function todayLesson(){
+      var dayNum = Math.floor(Date.now() / 86400000);
+      return LESSONS[dayNum % LESSONS.length];
+    }
+    function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+    function explainHTML(l){ return l.explain.map(function(p){ return "<p>" + esc(p) + "</p>"; }).join(""); }
+    var toastTimer = null;
+    function toast(msg){
+      var t = $("toast"); t.textContent = msg; t.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+    }
+
+    /* ================= Navigation ================= */
+    function showView(name){
+      var map = { home:"view-home", library:"view-library", lesson:"view-lesson", quiz:"view-quiz", result:"view-result", about:"view-about", badges:"view-home" };
+      Object.keys(map).forEach(function(k){});
+      ["view-home","view-library","view-lesson","view-quiz","view-result","view-about"].forEach(function(id){
+        $(id).classList.toggle("active", map[name] === id);
+      });
+      document.querySelectorAll(".nav-btn").forEach(function(b){
+        b.classList.toggle("active", b.getAttribute("data-nav") === name || (name==="badges" && b.getAttribute("data-nav")==="badges"));
+      });
+      window.scrollTo({ top:0, behavior:"smooth" });
+      if (name === "badges"){
+        setTimeout(function(){ var g = $("badgesGrid"); if (g) g.scrollIntoView({ behavior:"smooth", block:"start" }); }, 80);
+      }
+    }
+    document.querySelectorAll("[data-nav]").forEach(function(el){
+      el.addEventListener("click", function(){ showView(el.getAttribute("data-nav")); });
+    });
+
+    /* ================= Render: home & stats ================= */
+    function renderStats(){
+      $("statPoints").textContent = totalPoints(state);
+      $("statStreak").textContent = state.streak;
+      $("statDone").textContent = state.completed.length;
+    }
+    function renderToday(){
+      var l = todayLesson();
+      $("todayCat").textContent = CATS[l.cat].name;
+      $("todayTitle").textContent = l.title;
+      $("todayExplain").innerHTML = "<p>" + esc(l.explain[0]) + "</p>";
+      $("todayExample").textContent = l.example;
+      $("todayOpenBtn").onclick = function(){ openLesson(l.id); };
+      $("todayQuizBtn").onclick = function(){ startQuiz(l.id); };
+    }
+    function renderBadges(){
+      var g = $("badgesGrid"); g.innerHTML = "";
+      BADGES.forEach(function(b){
+        var unlocked = state.badges.indexOf(b.id) >= 0;
+        var d = document.createElement("div");
+        d.className = "badge-card" + (unlocked ? " unlocked" : "");
+        d.innerHTML = '<div class="b-ico">' + (ICONS[b.icon] || ICONS.star) + '</div><div class="b-name">' + esc(b.name) + '</div><div class="b-desc">' + esc(b.desc) + (unlocked ? " — معاك!" : "") + "</div>";
+        g.appendChild(d);
+      });
+    }
+    function renderAll(){ renderStats(); renderToday(); renderBadges(); renderLibrary(); }
+
+    /* ================= Render: library ================= */
+    function renderLibrary(){
+      var host = $("libraryList"); host.innerHTML = "";
+      Object.keys(CATS).forEach(function(catKey){
+        var items = LESSONS.filter(function(l){ return l.cat === catKey; });
+        if (!items.length) return;
+        var h = document.createElement("h2"); h.className = "sec-title"; h.textContent = CATS[catKey].name; host.appendChild(h);
+        items.forEach(function(l){
+          var done = state.completed.indexOf(l.id) >= 0;
+          var btn = document.createElement("button");
+          btn.className = "lesson-item" + (done ? " is-done" : "");
+          btn.innerHTML =
+            '<span class="lesson-ico">' + (ICONS[l.icon] || ICONS.apps) + "</span>" +
+            '<span style="flex:1;"><span class="t">' + esc(l.title) + '</span><br><span class="s">' +
+              (state.scores[l.id] ? ("أحسن نتيجة: " + state.scores[l.id] + " من ٣") : "لسه مابدأتش — ٣ أسئلة بعد الشرح") + "</span></span>" +
+            '<span class="done-badge">' + ICONS.check + " خلّصته</span>" +
+            '<span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></span>';
+          btn.addEventListener("click", function(){ openLesson(l.id); });
+          host.appendChild(btn);
+        });
+      });
+    }
+
+    /* ================= Lesson view ================= */
+    function openLesson(id){
+      var l = lessonById(id); if (!l) return;
+      currentLesson = l;
+      $("lessonCat").textContent = CATS[l.cat].name;
+      $("lessonTitle").textContent = l.title;
+      $("lessonExplain").innerHTML = explainHTML(l);
+      $("lessonExample").textContent = l.example;
+      if (l.tip){ $("lessonTip").style.display = "flex"; $("lessonTipText").textContent = l.tip; }
+      else { $("lessonTip").style.display = "none"; }
+      $("lessonQuizBtn").onclick = function(){ startQuiz(l.id); };
+      showView("lesson");
+    }
+
+    /* ================= Quiz ================= */
+    var LETTERS = ["أ", "ب", "ج", "د"];
+    function startQuiz(id){
+      var l = lessonById(id); if (!l) return;
+      currentLesson = l; quizIndex = 0; quizCorrect = 0;
+      showView("quiz");
+      renderQuestion();
+    }
+    function renderQuestion(){
+      var l = currentLesson, q = l.quiz[quizIndex];
+      quizAnswered = false;
+      $("quizLessonTitle").textContent = l.title;
+      $("quizCount").textContent = "السؤال " + (quizIndex + 1) + " من " + l.quiz.length;
+      $("quizProgress").style.width = ((quizIndex) / l.quiz.length * 100) + "%";
+      $("quizQuestion").textContent = q.q;
+      var fb = $("quizFeedback"); fb.className = "feedback"; fb.innerHTML = "";
+      $("quizNextBtn").style.display = "none";
+      var host = $("quizOptions"); host.innerHTML = "";
+      q.opts.forEach(function(opt, i){
+        var b = document.createElement("button");
+        b.className = "opt";
+        b.innerHTML = '<span class="letter">' + LETTERS[i] + "</span><span>" + esc(opt) + "</span>";
+        b.addEventListener("click", function(){ answer(i, b); });
+        host.appendChild(b);
+      });
+    }
+    function answer(i, btn){
+      if (quizAnswered) return;
+      quizAnswered = true;
+      var q = currentLesson.quiz[quizIndex];
+      var opts = $("quizOptions").querySelectorAll(".opt");
+      opts.forEach(function(o, idx){
+        o.disabled = true;
+        if (idx === q.a) o.classList.add("correct");
+      });
+      var fb = $("quizFeedback");
+      if (i === q.a){
+        quizCorrect++;
+        fb.className = "feedback show ok";
+        fb.innerHTML = '<span class="fb-head">صح، برافو عليك!</span>' + esc(q.why);
+      } else {
+        btn.classList.add("wrong");
+        fb.className = "feedback show no";
+        fb.innerHTML = '<span class="fb-head">مش دي… الإجابة الصح متعلّمة بالأخضر.</span>' + esc(q.why);
+      }
+      $("quizProgress").style.width = ((quizIndex + 1) / currentLesson.quiz.length * 100) + "%";
+      var next = $("quizNextBtn");
+      next.textContent = (quizIndex + 1 >= currentLesson.quiz.length) ? "شوف النتيجة" : "السؤال اللي بعده";
+      next.style.display = "flex";
+      setTimeout(function(){
+        var rm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        next.scrollIntoView({ behavior: rm ? "auto" : "smooth", block: "center" });
+      }, 80);
+    }
+    $("quizNextBtn").addEventListener("click", function(){
+      if (quizIndex + 1 >= currentLesson.quiz.length){ finishQuiz(); }
+      else { quizIndex++; renderQuestion(); }
+    });
+    $("quizBackBtn").addEventListener("click", function(){
+      if (currentLesson) openLesson(currentLesson.id); else showView("home");
+    });
+
+    function finishQuiz(){
+      var l = currentLesson;
+      var oldBest = state.scores[l.id] || 0;
+      if (quizCorrect > oldBest) state.scores[l.id] = quizCorrect;
+      if (state.completed.indexOf(l.id) < 0) state.completed.push(l.id);
+
+      /* streak: based on consecutive days with a completed quiz */
+      var today = dayStr(new Date());
+      if (state.lastQuizDay !== today){
+        var y = new Date(); y.setDate(y.getDate() - 1);
+        state.streak = (state.lastQuizDay === dayStr(y)) ? state.streak + 1 : 1;
+        state.lastQuizDay = today;
+      }
+
+      /* badges */
+      var newBadges = [];
+      BADGES.forEach(function(b){
+        if (state.badges.indexOf(b.id) < 0 && b.test(state)){ state.badges.push(b.id); newBadges.push(b); }
+      });
+      saveState();
+
+      lastResult = { lesson: l, correct: quizCorrect, earned: (state.scores[l.id] || 0) * 10, newBadges: newBadges };
+
+      $("resultHeadline").textContent = quizCorrect === 3 ? "ممتاز! علامة كاملة" : (quizCorrect === 2 ? "برافو عليك!" : (quizCorrect === 1 ? "بداية كويسة، كمّل!" : "عادي، ارجع اقرا الدرس وجرّب تاني"));
+      $("resultCorrect").textContent = quizCorrect;
+      $("resultLessonName").textContent = "درس: " + l.title;
+      $("resultEarned").textContent = lastResult.earned;
+      $("resultTotal").textContent = totalPoints(state);
+      $("resultStreak").textContent = state.streak;
+      var nb = $("resultBadge");
+      if (newBadges.length){
+        nb.classList.add("show");
+        nb.textContent = "فتحت شارة جديدة: " + newBadges.map(function(b){ return b.name; }).join("، ");
+      } else { nb.classList.remove("show"); nb.textContent = ""; }
+
+      renderAll();
+      showView("result");
+    }
+    $("resultRetryBtn").addEventListener("click", function(){ if (lastResult) startQuiz(lastResult.lesson.id); });
+
+    /* ================= Share ================= */
+    function copyText(text, done){
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text, done); });
+      } else { fallbackCopy(text, done); }
+    }
+    function fallbackCopy(text, done){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch(e){}
+      document.body.removeChild(ta); done();
+    }
+    $("shareBtn").addEventListener("click", function(){
+      if (!lastResult) return;
+      var l = lastResult.lesson;
+      var text = "أنا خلّصت درس «" + l.title + "» في تطبيق بسّطني، وجبت " + lastResult.correct + " من ٣ في الكويز! " +
+                 "نقاط الدرس: " + lastResult.earned + " — ومجموع نقاطي " + totalPoints(state) + " نقطة، ومواظب من " + state.streak + (state.streak === 1 ? " يوم." : " أيام ورا بعض.");
+      if (navigator.share){
+        navigator.share({ text: text }).catch(function(){ copyText(text, function(){ toast("اتنسخت نتيجتك! الصقها في أي مكان وشاركها"); }); });
+      } else {
+        copyText(text, function(){ toast("اتنسخت نتيجتك! الصقها في أي مكان وشاركها"); });
+      }
+    });
+
+    /* ================= Pi SDK ================= */
+    function onIncompletePaymentFound(payment){ /* No payments in this educational app. */ }
+    (function initPi(){
+      var chip = $("userChip"), nameEl = $("userName");
+      function setGuest(){ chip.classList.remove("pi"); nameEl.textContent = "أهلاً بيك يا زائر"; }
+      try {
+        if (typeof Pi === "undefined"){ setGuest(); return; }
+        Pi.init({ version: "2.0" });
+        Pi.authenticate(["username"], onIncompletePaymentFound).then(function(auth){
+          if (auth && auth.user && auth.user.username){
+            chip.classList.add("pi");
+            nameEl.textContent = "أهلاً يا " + auth.user.username;
+          } else { setGuest(); }
+        }).catch(function(){ setGuest(); });
+      } catch(e){ setGuest(); }
+    })();
+
+    /* ================= Boot ================= */
+    renderAll();
+    </script>
+  </body>
+</html>
